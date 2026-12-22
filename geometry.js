@@ -131,6 +131,90 @@ const Geometry = (() => {
     return {mode,segments,bends:bends.length,length:distance,path,points};
   }
 
-  return {calculate,measureOffset};
+  function calculateDirected({delta, vectors, angles, fixed, radius, minimum = 0}) {
+    if (![delta, ...vectors].every(v => v.length === 3 && v.every(Number.isFinite)) ||
+        norm(delta) < epsilon || !(radius > 0) || !Number.isFinite(radius) ||
+        !(minimum >= 0) || !Number.isFinite(minimum) || vectors.length !== angles.length + 1 ||
+        fixed.length !== vectors.length || !angles.every(Number.isFinite)) {
+      throw Error('Kiểm tra ΔX/Y/Z, hướng từng đoạn, góc và bán kính khuôn.');
+    }
+    const directions = vectors.map(unit);
+    const setbacks = angles.map((requested, i) => {
+      const actual = angle(directions[i], directions[i + 1]) / radians;
+      if (actual < 1e-5 || actual > 179.99999) {
+        throw Error('Góc ' + (i + 1) + ': hai đoạn đang thẳng hàng hoặc quay đầu 180°. Hãy đổi hướng.');
+      }
+      if (Math.abs(requested - actual) > 0.005) {
+        throw Error('Góc ' + (i + 1) + ': hai hướng tạo góc ' + Number(actual.toFixed(3)) +
+          '°, khác góc đã nhập. Hãy sửa góc hoặc hướng. Với 45°, chọn một đoạn chéo.');
+      }
+      return radius * Math.tan(actual * radians / 2);
+    });
+    const lower = directions.map((_, i) => Math.max(1e-5,
+      (setbacks[i - 1] ?? 0) + (setbacks[i] ?? 0) + (angles.length ? minimum : 0)));
+    const adjustable = [];
+    const legs = fixed.map((length, i) => {
+      if (length == null) { adjustable.push(i); return lower[i]; }
+      if (!Number.isFinite(length) || length < lower[i] - epsilon) {
+        throw Error('Đoạn ' + (i + 1) + ' quá ngắn cho khuôn hoặc chiều dài kẹp đã nhập.');
+      }
+      return length;
+    });
+
+    const sum = () => legs.reduce((point, length, i) => add(point, scale(directions[i], length)), [0, 0, 0]);
+    const residual = sub(delta, sum());
+    if (norm(residual) > 1e-7) {
+      // In R³ a shortest nonnegative solution has a basis of at most three directions.
+      // Average tied minima to distribute length across repeated free directions.
+      let best = Infinity;
+      let count = 0;
+      let totals = legs.map(() => 0);
+      function consider(indices) {
+        const [a, b, c] = indices.map(i => directions[i]);
+        let amounts;
+        if (!b) amounts = [dot(a, residual)];
+        else if (!c) {
+          const k = dot(a, b);
+          const d = 1 - k*k;
+          if (d < epsilon) return;
+          amounts = [(dot(a, residual) - k*dot(b, residual))/d,
+            (dot(b, residual) - k*dot(a, residual))/d];
+        } else {
+          const d = dot(a, cross(b, c));
+          if (Math.abs(d) < epsilon) return;
+          amounts = [dot(residual, cross(b, c))/d, dot(residual, cross(c, a))/d,
+            dot(residual, cross(a, b))/d];
+        }
+        if (amounts.some(n => n < -1e-7)) return;
+        amounts = amounts.map(n => Math.max(0, n));
+        const rebuilt = indices.reduce((point, index, i) => add(point, scale(directions[index], amounts[i])), [0,0,0]);
+        if (norm(sub(residual, rebuilt)) > 1e-6) return;
+        const cost = amounts.reduce((s,n) => s+n, 0);
+        if (cost < best - 1e-6) { best = cost; count = 0; totals = legs.map(() => 0); }
+        if (cost > best + 1e-6) return;
+        count++;
+        indices.forEach((index,i) => { totals[index] += amounts[i]; });
+      }
+      adjustable.forEach((i, first) => {
+        consider([i]);
+        adjustable.slice(first + 1).forEach((j, second) => {
+          consider([i,j]);
+          adjustable.slice(first + second + 2).forEach(k => consider([i,j,k]));
+        });
+      });
+      if (!count) {
+        throw Error('Không thể tới B theo các hướng và kích thước đã nhập. Kiểm tra dấu Δ, kích thước khóa và chỗ cho khuôn.');
+      }
+      adjustable.forEach(i => { legs[i] += totals[i] / count; });
+    }
+    const points = [[0,0,0]];
+    directions.forEach((direction,i) => { points.push(add(points.at(-1), scale(direction, legs[i]))); });
+    if (norm(sub(points.at(-1), delta)) > 1e-5) throw Error('Tuyến tính được chưa khớp tọa độ B.');
+    const result = calculate({a:points[0], b:points.at(-1), start:directions[0], end:directions.at(-1),
+      waypoints:points.slice(1,-1), radius, minimum, offsetAngle:45});
+    return {...result, legs, directions};
+  }
+
+  return {calculate,measureOffset,calculateDirected};
 })();
 if (typeof module !== 'undefined') module.exports = Geometry;

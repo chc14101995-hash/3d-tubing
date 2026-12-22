@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142b27">
+<title>Tubing 3D · Chiều dài cắt và vạch uốn</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#172c27;background:#eef2ee;--ink:#172c27;--muted:#526b62;--line:#dce5dd;--green:#14634c;--soft:#e6f2e9}
+*{box-sizing:border-box}body{margin:0}h1,h2,h3,p,fieldset{margin:0}a{color:inherit}button,input,select{font:inherit}button,select{cursor:pointer}
+button,input,select{min-height:42px;border:1px solid #b8c8be;border-radius:8px;background:white;color:inherit;padding:7px 10px}
+button{font-weight:650}button:hover{background:#eef6ef}button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #298869;outline-offset:2px}
+button.primary{background:var(--green);color:white;border-color:var(--green);padding-inline:24px}
+button.primary:hover{background:#104c3b}button[aria-pressed=true]{background:#dcefe2;border-color:#86b19a}
+input,select{width:100%;min-width:0}label{display:grid;gap:5px;font-size:.85rem;font-weight:650}
+header{background:#142b27;color:#f2fbf4;padding:28px max(18px,calc((100vw - 1260px)/2)) 32px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:.85rem;color:#c2dfcd}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}
+.wordmark{font-family:ui-monospace,monospace;letter-spacing:.08em;font-weight:800}.wordmark span{color:#a6e7b8}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.05;letter-spacing:-.055em;margin:24px 0 8px}
+header p{max-width:50ch;color:#c3ddce;line-height:1.5}
+main{max-width:1292px;margin:auto;padding:20px 16px 28px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start}
+.panel{min-width:0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #10251d0a}
+h2{font-size:1.15rem;letter-spacing:-.025em}h3{font-size:.95rem}
+.zone+.zone{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.help{font-size:.83rem;color:var(--muted);line-height:1.45;margin:5px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.examples button,.view-controls button{font-size:.8rem;padding:6px 10px}
+.details{margin-top:10px}.details summary{cursor:pointer;font-size:.83rem;font-weight:650;color:var(--green);padding:5px 0}
+.details label{margin-top:6px;max-width:220px}
+#route{display:grid;gap:7px;margin-top:10px}.route-row{background:#f7f9f7;border:1px solid var(--line);border-radius:9px;padding:8px;display:grid;grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:center}
+.route-row b{font-size:.85rem}.route-row .vector{grid-column:2/-1}.route-row input,.route-row select{font-size:.87rem}
+.route-row[hidden],.vector[hidden],[hidden]{display:none!important}
+.bend-row{display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 12px;gap:6px;font-size:.82rem;color:var(--muted)}
+.bend-row input{max-width:75px;min-height:38px;font-size:.86rem}.bend-row label{display:flex;align-items:center}
+#bend-count{width:70px}.calculate-row{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#status{font-size:.88rem;color:#9b3023;margin:0 0 10px;line-height:1.45}#status:empty{display:none}
+.view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.view-controls{display:flex;gap:5px;flex-wrap:wrap}.view-controls button{min-height:40px}
+.viewport{border-radius:11px;background:#102722;overflow:hidden}
+canvas{display:block;width:100%;height:clamp(300px,48vw,465px);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+.view-caption{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0 0}
+.view-caption .help{margin:0}.view-caption select{min-height:38px;width:auto;font-size:.81rem}
+.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:7px;margin:15px 0}
+.stat{background:#eff5ef;padding:10px;border-radius:8px;font-size:.78rem;color:var(--muted)}
+.stat:first-child{background:#dff0e4;color:#234b3c}.stat strong{display:block;font-size:clamp(1rem,2.6vw,1.65rem);margin-top:3px;color:#143c2d;font-variant-numeric:tabular-nums}
+.table{overflow:auto;margin:9px 0 3px}table{border-collapse:collapse;width:100%;font-size:.83rem;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f0}output{font-weight:650}
+.footer-note{padding-top:12px;border-top:1px solid var(--line);margin-top:13px;color:var(--muted);font-size:.81rem;line-height:1.5}
+.print{font-size:.83rem}
+@media(max-width:885px){main{grid-template-columns:1fr;max-width:640px}header{padding:20px max(16px,calc((100vw - 608px)/2)) 24px}h1{margin-top:17px}}
+@media(max-width:430px){.panel{padding:12px}main{padding:12px 9px}.route-row{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr)}.stat{padding:8px 6px}}
+@media print{header{background:white;color:black;padding:0}header p,.nav,form,.view-controls,.view-caption,.print{display:none}main{display:block;padding:0}.panel{border:0;box-shadow:none}.viewport{print-color-adjust:exact}canvas{height:300px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav"><a class="wordmark" href="./"><span>◈</span> TUBING 3D</a><a href="./">Máy tính rolling offset ↗</a></div>
+  <h1>Tính và mô phỏng uốn ống</h1>
+  <p>Nhập số đo giữa hai fitting và hướng từng đoạn. Xem ống đã uốn, chiều dài phôi và các vạch tính từ đầu A.</p>
+</header>
+<main>
+<form class="panel" id="job" novalidate>
+  <div class="examples"><button type="button" id="sample90">Ví dụ 4 góc 90°</button><button type="button" id="sample45">Ví dụ 2 góc 45°</button></div>
+  <div class="zone">
+    <h2>Ống và khuôn</h2>
+    <p class="help">OD là đường kính ngoài. CLR là bán kính uốn theo tim, lấy theo khuôn đang dùng.</p>
+    <div class="grid">
+      <label>OD (mm)<input id="od" type="number" inputmode="decimal" step="any" value="12.7"></label>
+      <label>Độ dày (mm)<input id="wall" type="number" inputmode="decimal" step="any" value="1.24"></label>
+      <label>CLR (mm)<input id="radius" type="number" inputmode="decimal" step="any" value="38.1"></label>
+    </div>
+    <details class="details"><summary>Chiều dài kẹp và lưu ý về khuôn</summary>
+      <label>Đoạn thẳng tối thiểu (mm)<input id="minimum" type="number" inputmode="decimal" step="any" value="0"></label>
+      <p class="help">Giá trị mẫu CLR 38,1 mm là của Swagelok MS-HTB-8 cho OD ½″. Độ dày dùng để kiểm tra kích thước tiết diện. Chiều dài tính theo CLR, góc và tuyến. Nhập chiều dài kẹp theo dụng cụ nếu có.</p>
+    </details>
+  </div>
+  <div class="zone">
+    <h2>Vị trí hai đầu ống</h2>
+    <p class="help">Lấy A làm mốc 0. Nhập độ lệch có dấu đến B, đo tại cữ chặn bên trong fitting. +Z là lên.</p>
+    <div class="grid">
+      <label>ΔX (mm)<input id="dx" type="number" inputmode="decimal" step="any"></label>
+      <label>ΔY (mm)<input id="dy" type="number" inputmode="decimal" step="any"></label>
+      <label>ΔZ (mm)<input id="dz" type="number" inputmode="decimal" step="any"></label>
+    </div>
+  </div>
+  <div class="zone">
+    <div class="row"><h2>Đoạn ống và góc uốn</h2><label>Số góc<input id="bend-count" type="number" inputmode="numeric" min="0" max="24" step="1"></label></div>
+    <p class="help">Chọn hướng theo chiều A → B. Để trống ô dài để tự tính. Kích thước nhập ở đây đo đến giao điểm tim, trước khi bo góc.</p>
+    <div id="route"></div>
+    <div class="calculate-row"><button type="button" id="auto-angles">Lấy góc theo hướng</button><button class="primary" type="submit">Tính tuyến 3D →</button></div>
+  </div>
+</form>
+<section class="panel" id="preview" aria-labelledby="view-title">
+  <div class="view-head">
+    <h2 id="view-title" tabindex="-1">Mô hình uốn ống</h2>
+    <div class="view-controls" aria-label="Góc nhìn">
+      <button type="button" data-view="3D" aria-pressed="true">3D</button>
+      <button type="button" data-view="XY" aria-pressed="false">XY</button>
+      <button type="button" data-view="XZ" aria-pressed="false">XZ</button>
+      <button type="button" data-view="YZ" aria-pressed="false">YZ</button>
+      <button type="button" id="zoom-in" aria-label="Phóng to">+</button>
+      <button type="button" id="zoom-out" aria-label="Thu nhỏ">−</button>
+    </div>
+  </div>
+  <p id="status" role="status"></p>
+  <div class="viewport"><canvas id="canvas" tabindex="0" role="img" aria-label="Mô hình 3D tuyến tubing. Dùng phím mũi tên để xoay. Số đo có trong bảng bên dưới."></canvas></div>
+  <div class="view-caption">
+    <p class="help">Kéo hoặc dùng phím mũi tên để xoay. Bấm 3D để về góc nhìn ban đầu.</p>
+    <select id="label-mode" aria-label="Loại kích thước trên mô hình">
+      <option value="straight">Đoạn thẳng sau uốn</option>
+      <option value="vertex">Đo đến giao điểm tim</option>
+    </select>
+  </div>
+  <div id="results" hidden>
+    <div class="stats" aria-live="polite">
+      <div class="stat">Chiều dài cắt<strong id="cut"></strong></div>
+      <div class="stat">Tuyến góc nhọn<strong id="sharp"></strong></div>
+      <div class="stat">Phần giảm do uốn<strong id="gain"></strong></div>
+    </div>
+    <div class="row"><h3>Vạch trên phôi, đo từ A</h3><button class="print" type="button" id="print">In phiếu</button></div>
+    <div class="table"><table aria-label="Vị trí các vạch uốn"><thead><tr><th>Góc</th><th>Độ</th><th>Vạch theo đỉnh¹</th><th>Tiếp tuyến vào</th><th>Cung uốn</th><th>Xoay quanh ống²</th></tr></thead><tbody id="marks"></tbody></table></div>
+    <p class="help">¹ Vạch bố trí theo đỉnh góc. Dùng dấu căn tương ứng trên bender. ² Góc đầu lấy +Z làm mốc uốn, hoặc +Y nếu ống đứng. Các góc sau tính từ mặt phẳng góc trước, dương theo bàn tay phải quanh chiều A → B.</p>
+    <h3>Kích thước từng đoạn</h3>
+    <div class="table"><table aria-label="Chiều dài từng đoạn ống"><thead><tr><th>Đoạn</th><th>Hướng</th><th>Đỉnh–đỉnh</th><th>Thẳng sau uốn</th></tr></thead><tbody id="sizes"></tbody></table></div>
+    <p class="footer-note">Kết quả theo hình học tim ống. Với tuyến có nhiều nghiệm, ứng dụng chọn một tuyến ngắn theo các hướng đã nhập. Có thể khóa chiều dài từng đoạn để đổi tuyến. Đối chiếu bù hồi, khả năng kẹp và khe hở với piping trước khi chế tạo.</p>
+  </div>
+</section>
+</main>
+<script src="./geometry.js?v=3"></script>
+<script src="./tuyen-3d.js?v=1"></script>
+</body>
+</html>

@@ -24,3 +24,9 @@ Máy tính hình học uốn tubing, chạy trực tiếp trên trình duyệt �
 Mở `index.html` trực tiếp hoặc dùng GitHub Pages với nguồn `main` và thư mục `/ (root)`. Không cần build.
 
 [TubeBendSheet](https://github.com/YeeP79/tube-bend-sheet) tại commit `63e5f10` là tài liệu tham chiếu cho mặt phẳng uốn và cấu trúc phiếu. App web triển khai độc lập thuật toán hình học từ điểm XYZ. Repo tham chiếu ghi MIT trong README, nhưng cây tệp của commit khảo sát thiếu tệp LICENSE.
+
+## Tính tuyến từng đoạn
+
+Mở [Tính và mô phỏng uốn ống](./tuyen-3d.html) từ trang chính. Nhập độ dày, OD, CLR, ΔX/Y/Z, số góc và hướng từng đoạn theo A → B. Dùng dấu âm khi đi ngược trục. Hướng chéo có sẵn hoặc nhập vector XYZ. Nếu để trống chiều dài đoạn, chương trình tìm tuyến tới B theo các hướng đã chọn và ưu tiên tổng chiều dài ngắn hơn ở các đoạn tự tính. Nhập chiều dài đỉnh–đỉnh để khóa kích thước tại một đoạn.
+
+Kéo hoặc dùng phím mũi tên để xoay mô hình. Nút XY/XZ/YZ chuyển sang hình chiếu. Mô hình có nhãn chiều dài đoạn thẳng sau uốn và chế độ hiển thị kích thước đến giao điểm tim. Bảng phiếu phân biệt vị trí vạch theo đỉnh góc và mốc tiếp tuyến vào, đều đo từ A trên phôi. Kết quả là hình học theo CLR. Khi chế tạo cần kiểm tra dấu căn khuôn, độ hồi, đoạn kẹp và khoảng hở vật cản thực tế.
