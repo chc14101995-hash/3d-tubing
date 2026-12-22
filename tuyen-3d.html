@@ -25,6 +25,7 @@ h2{font-size:1.15rem;letter-spacing:-.025em}h3{font-size:.95rem}
 .zone+.zone{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 .help{font-size:.83rem;color:var(--muted);line-height:1.45;margin:5px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tube-grid{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.examples button,.view-controls button{font-size:.8rem;padding:6px 10px}
 .details{margin-top:10px}.details summary{cursor:pointer;font-size:.83rem;font-weight:650;color:var(--green);padding:5px 0}
@@ -51,7 +52,7 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
 .footer-note{padding-top:12px;border-top:1px solid var(--line);margin-top:13px;color:var(--muted);font-size:.81rem;line-height:1.5}
 .print{font-size:.83rem}
 @media(max-width:885px){main{grid-template-columns:1fr;max-width:640px}header{padding:20px max(16px,calc((100vw - 608px)/2)) 24px}h1{margin-top:17px}}
-@media(max-width:430px){.panel{padding:12px}main{padding:12px 9px}.route-row{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr)}.stat{padding:8px 6px}}
+@media(max-width:430px){.tube-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tube-grid label:first-child{grid-column:1/-1}.panel{padding:12px}main{padding:12px 9px}.route-row{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr)}.stat{padding:8px 6px}}
 @media print{header{background:white;color:black;padding:0}header p,.nav,form,.view-controls,.view-caption,.print{display:none}main{display:block;padding:0}.panel{border:0;box-shadow:none}.viewport{print-color-adjust:exact}canvas{height:300px}}
 </style>
 </head>
@@ -67,8 +68,16 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
   <div class="zone">
     <h2>Ống và khuôn</h2>
     <p class="help">OD là đường kính ngoài. CLR là bán kính uốn theo tim, lấy theo khuôn đang dùng.</p>
-    <div class="grid">
-      <label>OD (mm)<input id="od" type="number" inputmode="decimal" step="any" value="12.7"></label>
+    <div class="grid tube-grid">
+      <label>OD Swagelok
+        <select id="od">
+        <option value="3.175">1/8″ · 3,175 mm</option>
+        <option value="6.35">1/4″ · 6,35 mm</option>
+        <option value="9.525">3/8″ · 9,525 mm</option>
+        <option value="12.7" selected>1/2″ · 12,7 mm</option>
+        <option value="25.4">1″ · 25,4 mm</option>
+        </select>
+      </label>
       <label>Độ dày (mm)<input id="wall" type="number" inputmode="decimal" step="any" value="1.24"></label>
       <label>CLR (mm)<input id="radius" type="number" inputmode="decimal" step="any" value="38.1"></label>
     </div>
@@ -130,6 +139,6 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
 </section>
 </main>
 <script src="./geometry.js?v=3"></script>
-<script src="./tuyen-3d.js?v=1"></script>
+<script src="./tuyen-3d.js?v=2"></script>
 </body>
 </html>

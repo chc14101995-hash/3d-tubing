@@ -40,7 +40,15 @@ footer{max-width:1140px;margin:auto;padding:0 20px 24px;font-size:13px;color:#48
   </div>
   <p class="muted">Hai đầu song song theo X. Đo X theo chiều đi từ đầu gần đến đầu xa. Dùng dấu âm nếu Y lệch ngược chiều ngang hoặc Z đi xuống.</p>
   <div class="row">
-    <label>Size OD<select id="od"><option value="6.35">1/4″</option><option value="9.525">3/8″</option><option value="12.7" selected>1/2″</option><option value="25.4">1″</option></select></label>
+    <label>OD Swagelok
+      <select id="od">
+      <option value="3.175">1/8″ · 3,175 mm</option>
+      <option value="6.35">1/4″ · 6,35 mm</option>
+      <option value="9.525">3/8″ · 9,525 mm</option>
+      <option value="12.7" selected>1/2″ · 12,7 mm</option>
+      <option value="25.4">1″ · 25,4 mm</option>
+      </select>
+    </label>
     <label>Đơn vị<select id="units"><option value="mm">mm</option><option value="in">inch</option></select></label>
   </div>
   <label>Góc mỗi bend<select id="offset"><option selected>45</option><option value="auto">Tính từ ΔX, ΔY, ΔZ (đỉnh–đỉnh)</option><option>15</option><option>22.5</option><option>30</option><option>60</option><option>75</option><option>90</option></select></label>

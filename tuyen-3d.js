@@ -194,7 +194,7 @@ function calculate(scroll = false) {
   const message = get('status');
   message.textContent = '';
   try {
-    const od = value('od'), wall = value('wall'), radius = value('radius');
+    const od = Number(get('od').value), wall = value('wall'), radius = value('radius');
     if (!(od > 0) || !(wall > 0 && 2*wall < od)) {
       throw Error('Nhập OD và độ dày hợp lệ. Hai lần độ dày phải nhỏ hơn OD.');
     }
