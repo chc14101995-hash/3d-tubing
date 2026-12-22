@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#122427">
+<title>Tubing 3D · Máy tính uốn ống</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#162927;background:#eff3ef;--green:#12604e;--line:#d6dfd9}
+*{box-sizing:border-box}body{margin:0}header{background:#122427;color:#fff;padding:30px max(20px,calc((100vw - 1100px)/2))}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.06em}header p{color:#b7d4ca;margin-top:6px}
+main{max-width:1140px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}
+section,form{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+h2{font-size:19px;margin-bottom:14px}label{display:block;font-size:14px;font-weight:650}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:10px;border:1px solid #aebdb5;border-radius:8px;background:#fff;color:inherit;margin-top:5px;min-height:44px}
+textarea{resize:vertical}input:focus,select:focus,button:focus-visible,textarea:focus{outline:2px solid #0f9775;outline-offset:2px}
+fieldset{padding:12px;border:1px solid var(--line);border-radius:10px;margin:12px 0}legend{font-weight:750;padding:0 4px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}.xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.actions,.views{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button{cursor:pointer;min-height:44px;padding:8px 13px;border-radius:8px;background:#fff;border:1px solid #aebdb5;color:inherit;font-weight:650}
+.primary,button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}.primary{flex:1}
+.muted,small{color:#48645b;font-size:13px;line-height:1.45}details{margin:12px 0}summary{cursor:pointer;font-weight:650}
+canvas{width:100%;height:auto;display:block;background:#122427;border-radius:12px;margin-top:10px}
+#message{color:#a32316;margin-top:10px;font-weight:650}#results{margin-top:16px}.stats{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.stats div{background:#eaf4ee;padding:10px 14px;border-radius:9px}.stats strong{display:block;font-size:22px}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+td,th{padding:8px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+footer{max-width:1140px;margin:auto;padding:0 20px 24px;font-size:13px;color:#48645b}a{color:var(--green)}
+@media(max-width:720px){main{grid-template-columns:1fr;padding:12px;gap:12px}header{padding:22px 16px}}
+@media print{body,section{background:white}main{display:block}form,.actions,.views,footer{display:none}section{border:none}canvas{max-width:500px}}
+</style>
+</head>
+<body>
+<header><h1>Tubing 3D</h1><p>Tính góc uốn, độ dốc và chiều dài đường tâm ống.</p></header>
+<main>
+<form id="job">
+  <h2>Dữ liệu tuyến</h2>
+  <div class="row">
+    <label>Size OD<select id="od"><option value="6.35">1/4″</option><option value="9.525">3/8″</option><option value="12.7" selected>1/2″</option><option value="25.4">1″</option></select></label>
+    <label>Đơn vị<select id="units"><option value="mm">mm</option><option value="in">inch</option></select></label>
+  </div>
+  <div id="ends"></div>
+  <div class="row">
+    <label>CLR khuôn<input id="clr" type="number" step="any" min="0" required placeholder="Nhập bán kính"></label>
+    <label>Đoạn thẳng tối thiểu<input id="minimum" type="number" step="any" min="0" placeholder="Tùy dụng cụ"></label>
+  </div>
+  <label>Góc mỗi bend khi tính offset<select id="offset"><option>15</option><option>22.5</option><option>30</option><option selected>45</option><option>60</option><option>75</option></select></label>
+  <details id="waypointBox">
+    <summary>Điểm trung gian</summary>
+    <label>Các đỉnh góc lý thuyết, mỗi dòng X Y Z<textarea id="waypoints" rows="3" placeholder="100 0 0&#10;200 60 80"></textarea></label>
+  </details>
+  <div class="actions"><button type="submit" class="primary">Tính đường ống</button><button type="button" id="sample">Nạp ví dụ</button></div>
+</form>
+<section aria-labelledby="previewTitle">
+  <h2 id="previewTitle">Đường tâm ống</h2>
+  <div class="views" aria-label="Hình chiếu">
+    <button type="button" data-view="3D" aria-pressed="true">3D</button>
+    <button type="button" data-view="XY" aria-pressed="false">XY</button>
+    <button type="button" data-view="XZ" aria-pressed="false">XZ</button>
+    <button type="button" data-view="YZ" aria-pressed="false">YZ</button>
+  </div>
+  <canvas id="diagram" width="740" height="400" aria-label="Hình chiếu đường tâm tubing"></canvas>
+  <div id="message" role="alert"></div>
+  <div id="results" aria-live="polite" hidden>
+    <p id="mode" class="muted"></p>
+    <div class="stats"><div>Chiều dài đường tâm<strong id="length"></strong></div><div>Số bend<strong id="count"></strong></div></div>
+    <div class="table"><table><thead><tr><th>Đoạn</th><th>Dài</th><th>Mốc từ A</th><th>Bend</th><th>Roll</th><th>Slope</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="muted" id="notes" style="margin-top:12px"></p>
+    <div class="actions"><button id="csv" type="button">Tải CSV</button><button id="print" type="button">In phiếu</button></div>
+  </div>
+</section>
+</main>
+<footer>Phương pháp tính mặt phẳng uốn và phiếu tham chiếu từ <a href="https://github.com/YeeP79/tube-bend-sheet">TubeBendSheet</a>.</footer>
+<script src="./geometry.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
