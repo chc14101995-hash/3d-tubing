@@ -215,6 +215,59 @@ const Geometry = (() => {
     return {...result, legs, directions};
   }
 
-  return {calculate,measureOffset,calculateDirected};
+  function calculateTwoBends({delta, start, end, angles, first = null, last = null, radius, minimum = 0}) {
+    if (![delta, start, end].every(v => v.length === 3 && v.every(Number.isFinite)) ||
+        ![first, last].every(n => n == null || Number.isFinite(n) && n > 0)) {
+      throw Error('Nhập đủ ba độ lệch và chiều dài đầu ống lớn hơn 0 nếu muốn giữ cố định.');
+    }
+    const a = unit(start);
+    const b = unit(end);
+    const fit = (middle, bends) => calculateDirected({
+      delta, vectors:[a,middle,b], angles:bends, fixed:[first,null,last], radius, minimum
+    });
+    if (angles == null && first != null && last != null) {
+      const middle = unit(sub(sub(delta, scale(a,first)), scale(b,last)));
+      return fit(middle, [angle(a,middle)/radians,angle(middle,b)/radians]);
+    }
+    const attempts = angles == null ? [[45,45],[30,60],[60,30],[90,90],[30,30],[60,60]] : [angles];
+    const normal = cross(a,b);
+    for (const pair of attempts) {
+      if (pair.length !== 2 || pair.some(n => !Number.isFinite(n) || n <= 0 || n >= 180)) {
+        throw Error('Mỗi góc uốn phải lớn hơn 0° và nhỏ hơn 180°.');
+      }
+      const [cosFirst,cosLast] = pair.map(n => Math.cos(n*radians));
+      let candidates = [];
+      if (norm(normal) < epsilon) {
+        // For parallel ends, the measured lateral displacement fixes the direction of offset.
+        const lateral = sub(delta,scale(a,dot(delta,a)));
+        if (Math.abs(cosLast-dot(a,b)*cosFirst) > 1e-7 || norm(lateral) < epsilon) continue;
+        candidates = [add(scale(a,cosFirst),scale(unit(lateral),Math.sin(pair[0]*radians)))];
+      } else {
+        // Intersect the two angle planes with the unit sphere for the possible middle directions.
+        const lateral = unit(cross(normal,a));
+        const beta = (cosLast-dot(a,b)*cosFirst)/dot(lateral,b);
+        const heightSquared = 1-cosFirst*cosFirst-beta*beta;
+        if (heightSquared < -1e-8) continue;
+        const inPlane = add(scale(a,cosFirst),scale(lateral,beta));
+        const height = Math.sqrt(Math.max(0,heightSquared));
+        const n = unit(normal);
+        candidates = height < epsilon ? [inPlane] :
+          [add(inPlane,scale(n,height)),sub(inPlane,scale(n,height))];
+      }
+      let best = null;
+      for (const middle of candidates) {
+        try {
+          const result = fit(middle,pair);
+          if (!best || result.length < best.length) best = result;
+        } catch {
+          // A direction can fit both angles but fail to reach B or leave room for the bends.
+        }
+      }
+      if (best) return best;
+    }
+    throw Error('Hai góc, độ lệch và chiều dài đã giữ chưa tạo được tuyến tới B.');
+  }
+
+  return {calculate,measureOffset,calculateDirected,calculateTwoBends};
 })();
 if (typeof module !== 'undefined') module.exports = Geometry;

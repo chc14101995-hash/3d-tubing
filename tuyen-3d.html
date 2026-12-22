@@ -36,7 +36,13 @@ h2{font-size:1.15rem;letter-spacing:-.025em}h3{font-size:.95rem}
 .bend-row{display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 12px;gap:6px;font-size:.82rem;color:var(--muted)}
 .bend-row input{max-width:75px;min-height:38px;font-size:.86rem}.bend-row label{display:flex;align-items:center}
 #bend-count{width:70px}.calculate-row{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#status{font-size:.88rem;color:#9b3023;margin:0 0 10px;line-height:1.45}#status:empty{display:none}
+#status{font-size:.88rem;color:#9b3023;margin:0 0 10px;line-height:1.45}#status:empty,#solution:empty{display:none}
+.mode-select{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 12px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#solution{margin-top:10px;padding:9px 10px;border-radius:8px;background:var(--soft);font-size:.86rem;line-height:1.45;color:var(--green)}
+#quick-fixes{display:grid;gap:6px;margin:8px 0}
+#quick-fixes button{text-align:left;font-size:.84rem}
+#status{margin-top:9px}
 .view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .view-controls{display:flex;gap:5px;flex-wrap:wrap}.view-controls button{min-height:40px}
 .viewport{border-radius:11px;background:#102722;overflow:hidden}
@@ -64,7 +70,7 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
 </header>
 <main>
 <form class="panel" id="job" novalidate>
-  <div class="examples"><button type="button" id="sample90">Ví dụ 4 góc 90°</button><button type="button" id="sample45">Ví dụ 2 góc 45°</button></div>
+  <div class="examples"><button type="button" id="sample90">Ví dụ 4 góc 90°</button><button type="button" id="sample45">Ví dụ X200 · Z400</button></div>
   <div class="zone">
     <h2>Ống và khuôn</h2>
     <p class="help">OD là đường kính ngoài. CLR là bán kính uốn theo tim, lấy theo khuôn đang dùng.</p>
@@ -96,10 +102,40 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
     </div>
   </div>
   <div class="zone">
-    <div class="row"><h2>Đoạn ống và góc uốn</h2><label>Số góc<input id="bend-count" type="number" inputmode="numeric" min="0" max="24" step="1"></label></div>
-    <p class="help">Chọn hướng theo chiều A → B. Để trống ô dài để tự tính. Kích thước nhập ở đây đo đến giao điểm tim, trước khi bo góc.</p>
-    <div id="route"></div>
-    <div class="calculate-row"><button type="button" id="auto-angles">Lấy góc theo hướng</button><button class="primary" type="submit">Tính tuyến 3D →</button></div>
+    <h2>Đoạn ống và góc uốn</h2>
+    <div class="mode-select" aria-label="Chế độ định tuyến">
+      <button type="button" id="quick-mode" aria-pressed="true">Tính nhanh · 2 góc</button>
+      <button type="button" id="manual-mode" aria-pressed="false">Nhập từng đoạn</button>
+    </div>
+    <div id="quick-route">
+      <p class="help">Chọn hướng hai đầu theo chiều A → B. App tự tìm hướng đoạn giữa. Chỉ nhập chiều dài đầu nào cần giữ.</p>
+      <div class="quick-grid">
+        <label>Hướng đoạn đầu<select id="quick-start"></select></label>
+        <label>Hướng đoạn cuối<select id="quick-end"></select></label>
+        <label>Dài đầu A (mm)<input id="quick-first" type="number" inputmode="decimal" step="any" placeholder="Tự tính"></label>
+        <label>Dài đầu B (mm)<input id="quick-last" type="number" inputmode="decimal" step="any" placeholder="Tự tính"></label>
+      </div>
+      <p class="help">Chiều dài nhập đến giao điểm tim trước khi bo góc.</p>
+      <label>Góc uốn
+        <select id="quick-angle">
+          <option value="45">Hai góc 45°</option><option value="90">Hai góc 90°</option>
+          <option value="auto">App chọn góc phù hợp</option><option value="custom">Nhập hai góc riêng</option>
+        </select>
+      </label>
+      <div id="quick-custom" class="quick-grid" hidden>
+        <label>Góc 1 (độ)<input id="quick-angle-first" type="number" inputmode="decimal" step="any" value="45"></label>
+        <label>Góc 2 (độ)<input id="quick-angle-last" type="number" inputmode="decimal" step="any" value="45"></label>
+      </div>
+    </div>
+    <div id="manual-route" hidden>
+      <label>Số góc<input id="bend-count" type="number" inputmode="numeric" min="0" max="24" step="1"></label>
+      <p class="help">Chọn hướng theo chiều A → B. Để trống ô dài để tự tính. Kích thước đo đến giao điểm tim.</p>
+      <div id="route"></div>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="quick-fixes" hidden></div>
+    <p id="solution" aria-live="polite"></p>
+    <div class="calculate-row"><button type="button" id="auto-angles" hidden>Lấy góc theo hướng</button><button class="primary" type="submit">Xem kết quả 3D →</button></div>
   </div>
 </form>
 <section class="panel" id="preview" aria-labelledby="view-title">
@@ -114,7 +150,6 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
       <button type="button" id="zoom-out" aria-label="Thu nhỏ">−</button>
     </div>
   </div>
-  <p id="status" role="status"></p>
   <div class="viewport"><canvas id="canvas" tabindex="0" role="img" aria-label="Mô hình 3D tuyến tubing. Dùng phím mũi tên để xoay. Số đo có trong bảng bên dưới."></canvas></div>
   <div class="view-caption">
     <p class="help">Kéo hoặc dùng phím mũi tên để xoay. Bấm 3D để về góc nhìn ban đầu.</p>
@@ -138,7 +173,7 @@ th:first-child,td:first-child{text-align:left}th{color:#44685a;background:#f1f6f
   </div>
 </section>
 </main>
-<script src="./geometry.js?v=3"></script>
-<script src="./tuyen-3d.js?v=2"></script>
+<script src="./geometry.js?v=4"></script>
+<script src="./tuyen-3d.js?v=3"></script>
 </body>
 </html>

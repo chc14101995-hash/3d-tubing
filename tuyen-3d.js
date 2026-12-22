@@ -190,27 +190,98 @@ function showTable(id, rows) {
   }));
 }
 
+let mode = 'quick';
+let pendingCalculation;
+for (const id of ['quick-start','quick-end']) {
+  get(id).replaceChildren(...Object.keys(vectors).slice(0,6).map(name => new Option(name,name)));
+}
+
+function lock(id) {
+  const input = get(id);
+  return input.value === '' && !input.validity.badInput ? null : input.valueAsNumber;
+}
+
+function quickOptions(settings) {
+  const choice = get('quick-angle').value;
+  return {...settings, start:vectors[get('quick-start').value],end:vectors[get('quick-end').value],
+    first:lock('quick-first'),last:lock('quick-last'),
+    angles:choice === 'auto' ? null : choice === 'custom' ?
+      [value('quick-angle-first'),value('quick-angle-last')] : [Number(choice),Number(choice)]};
+}
+
+function quickFixes(options) {
+  const panel = get('quick-fixes');
+  const addFix = (label, patch, apply) => {
+    let result;
+    try { result = Geometry.calculateTwoBends({...options,...patch}); }
+    catch { return; }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label(result);
+    button.addEventListener('click', () => { apply(); calculate(true); });
+    panel.append(button);
+  };
+  if (options.last != null) addFix(
+    r => 'Tự tính đầu B · ' + mm(r.legs[2]),
+    {last:null}, () => { get('quick-last').value = ''; }
+  );
+  if (options.first != null) addFix(
+    r => 'Tự tính đầu A · ' + mm(r.legs[0]),
+    {first:null}, () => { get('quick-first').value = ''; }
+  );
+  if (options.angles != null) addFix(
+    r => 'Dùng góc ' + r.segments.filter(s => s.kind === 'bend').map(s => angleText(s.angle)).join(' / '),
+    {angles:null}, () => { get('quick-angle').value = 'auto'; }
+  );
+  panel.hidden = !panel.childElementCount;
+}
+
+function directionText(direction) {
+  const preset = Object.entries(vectors).find(([,v]) =>
+    direction.every((n,i) => Math.abs(n-v[i]/Math.hypot(...v)) < 1e-6));
+  if (preset) return preset[0];
+  return direction.map((n,i) => Math.abs(n) < 1e-6 ? '' :
+    (n > 0 ? '+' : '−')+format.format(Math.abs(n))+axes[i]).filter(Boolean).join(' ');
+}
+
 function calculate(scroll = false) {
+  clearTimeout(pendingCalculation);
   const message = get('status');
+  const fixes = get('quick-fixes');
   message.textContent = '';
+  fixes.hidden = true;
+  fixes.replaceChildren();
+  get('solution').textContent = '';
+  get('quick-custom').hidden = get('quick-angle').value !== 'custom';
+  let quick;
   try {
     const od = Number(get('od').value), wall = value('wall'), radius = value('radius');
     if (!(od > 0) || !(wall > 0 && 2*wall < od)) {
       throw Error('Nhập OD và độ dày hợp lệ. Hai lần độ dày phải nhỏ hơn OD.');
     }
     if (!(radius > od/2)) throw Error('CLR phải lớn hơn nửa đường kính ngoài. Kiểm tra bán kính ghi trên khuôn.');
-    const count = value('bend-count');
-    if (!validCount(count)) throw Error('Nhập số góc nguyên từ 0 đến 24.');
-    const entries = routeInputs();
-    if (entries.length !== count+1) throw Error('Số đoạn cần bằng số góc cộng 1.');
-    const result = Geometry.calculateDirected({
-      delta: ['dx','dy','dz'].map(value), vectors: entries.map(vector),
-      angles: entries.slice(0,-1).map(entry => Number(entry.angle)), radius, minimum: value('minimum'),
-      fixed: entries.map(entry => entry.length.trim() === '' ? null : Number(entry.length))
-    });
+    const settings = {delta:['dx','dy','dz'].map(value), radius, minimum:lock('minimum') ?? 0};
+    if (!settings.delta.every(Number.isFinite)) throw Error('Nhập ΔX, ΔY và ΔZ. Dùng 0 khi một trục không thay đổi.');
+    let result;
+    if (mode === 'quick') {
+      quick = quickOptions(settings);
+      result = Geometry.calculateTwoBends(quick);
+    } else {
+      const count = value('bend-count');
+      if (!validCount(count)) throw Error('Nhập số góc nguyên từ 0 đến 24.');
+      const entries = routeInputs();
+      if (entries.length !== count+1) throw Error('Số đoạn cần bằng số góc cộng 1.');
+      result = Geometry.calculateDirected({...settings, vectors:entries.map(vector),
+        angles:entries.slice(0,-1).map(entry => Number(entry.angle)),
+        fixed:entries.map(entry => entry.length.trim() === '' ? null : Number(entry.length))});
+    }
     model = {...result, od, radius, straights:result.segments.filter(s => s.kind === 'straight'),
       bendsList:result.segments.filter(s => s.kind === 'bend')};
     const sharp = result.legs.reduce((a,b) => a+b,0);
+    if (mode === 'quick') {
+      get('solution').textContent = 'Cắt ' + mm(result.length) + ' · Đoạn giữa ' +
+        directionText(result.directions[1]) + ' · Góc ' + model.bendsList.map(b => angleText(b.angle)).join(' / ');
+    }
     get('cut').textContent = mm(result.length);
     get('sharp').textContent = mm(sharp);
     get('gain').textContent = mm(Math.max(0,sharp-result.length));
@@ -218,37 +289,53 @@ function calculate(scroll = false) {
       'Góc '+(i+1), angleText(bend.angle), mm(bend.at + bend.setback), mm(bend.at), mm(bend.length), angleText(bend.roll)
     ]));
     showTable('sizes', model.straights.map((segment,i) => [
-      'Đoạn '+(i+1), entries[i].direction === 'custom' ? entries[i].components.join(' / ') : entries[i].direction,
-      mm(result.legs[i]), mm(segment.length)
+      'Đoạn '+(i+1), directionText(result.directions[i]), mm(result.legs[i]), mm(segment.length)
     ]));
     get('results').hidden = false;
   } catch (error) {
     model = null;
     message.textContent = error.message;
     get('results').hidden = true;
+    if (quick) quickFixes(quick);
   }
   draw();
-  if (scroll && window.innerWidth <= 885) get('view-title').focus();
+  if (model && scroll && window.innerWidth <= 885) get('view-title').focus();
 }
 
-function markStale() {
-  if (!model) return;
-  model = null;
-  get('results').hidden = true;
-  get('status').textContent = 'Thông số đã thay đổi. Bấm Tính tuyến 3D để cập nhật.';
-  draw();
+function scheduleCalculation() {
+  clearTimeout(pendingCalculation);
+  pendingCalculation = setTimeout(calculate,220);
 }
 
-function loadSample(use45) {
-  const delta = use45 ? [320,120,0] : [200,300,400];
+function setMode(next) {
+  mode = next;
+  const quick = next === 'quick';
+  get('quick-route').hidden = !quick;
+  get('manual-route').hidden = quick;
+  get('quick-mode').setAttribute('aria-pressed',String(quick));
+  get('manual-mode').setAttribute('aria-pressed',String(!quick));
+  get('auto-angles').hidden = quick;
+}
+
+function loadSample(useQuick) {
+  const delta = useQuick ? [200,0,400] : [200,300,400];
   ['dx','dy','dz'].forEach((id,i) => { get(id).value = delta[i]; });
   get('od').value = 12.7;
   get('wall').value = 1.24;
   get('radius').value = 38.1;
   get('minimum').value = 0;
-  const directions = use45 ? ['+X','+X +Y','+X'] : ['+X','+Y','+Z','+Y','+X'];
-  get('bend-count').value = directions.length-1;
-  buildRows(directions.length-1, directions.map(direction => ({direction,angle: use45 ? 45 : 90})));
+  if (useQuick) {
+    get('quick-start').value = '+X';
+    get('quick-end').value = '+Z';
+    get('quick-first').value = 50;
+    get('quick-last').value = '';
+    get('quick-angle').value = '45';
+  } else {
+    const directions = ['+X','+Y','+Z','+Y','+X'];
+    get('bend-count').value = directions.length-1;
+    buildRows(directions.length-1, directions.map(direction => ({direction,angle:90})));
+  }
+  setMode(useQuick ? 'quick' : 'manual');
   setView('3D');
   calculate();
 }
@@ -256,9 +343,11 @@ function loadSample(use45) {
 get('job').addEventListener('submit', event => { event.preventDefault(); calculate(true); });
 get('job').addEventListener('input', event => {
   if (event.target.id === 'bend-count' && validCount(value('bend-count'))) buildRows(value('bend-count'),routeInputs());
-  markStale();
+  scheduleCalculation();
 });
-get('job').addEventListener('change', markStale);
+get('job').addEventListener('change', scheduleCalculation);
+get('quick-mode').addEventListener('click', () => { setMode('quick'); calculate(); });
+get('manual-mode').addEventListener('click', () => { setMode('manual'); calculate(); });
 get('sample90').addEventListener('click', () => loadSample(false));
 get('sample45').addEventListener('click', () => loadSample(true));
 get('print').addEventListener('click', () => window.print());
@@ -271,7 +360,7 @@ get('auto-angles').addEventListener('click', () => {
     const dot = a.reduce((sum,n,j) => sum+n*b[j],0), length = Math.hypot(...a)*Math.hypot(...b);
     if (length > 0) inputs[i].value = Number((Math.acos(Math.max(-1,Math.min(1,dot/length)))*180/Math.PI).toFixed(4));
   });
-  markStale();
+  calculate();
 });
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
 function moveZoom(factor) { zoom = Math.max(.6, Math.min(2.8, zoom*factor)); draw(); }
@@ -303,4 +392,7 @@ canvas.addEventListener('keydown', event => {
   orbit(...moves[event.key]);
 });
 new ResizeObserver(draw).observe(canvas);
-loadSample(false);
+const defaultDirections = ['+X','+Y','+Z','+Y','+X'];
+get('bend-count').value = 4;
+buildRows(4,defaultDirections.map(direction => ({direction,angle:90})));
+loadSample(true);

@@ -27,6 +27,10 @@ Mở `index.html` trực tiếp hoặc dùng GitHub Pages với nguồn `main` v
 
 ## Tính tuyến từng đoạn
 
+**Tính nhanh · 2 góc** tự tìm hướng đoạn giữa từ hướng hai đầu, độ lệch và góc uốn. Chỉ nhập chiều dài những đầu cần giữ. Chọn góc cố định hoặc để app chọn góc phù hợp. Khi các số đo không khớp, app kiểm tra và hiện những phương án có thể áp dụng bằng một chạm.
+
+**Nhập từng đoạn** dùng cho các tuyến khác và để khóa hướng hoặc chiều dài từng đoạn.
+
 Mở [Tính và mô phỏng uốn ống](./tuyen-3d.html) từ trang chính. Nhập độ dày, OD, CLR, ΔX/Y/Z, số góc và hướng từng đoạn theo A → B. Dùng dấu âm khi đi ngược trục. Hướng chéo có sẵn hoặc nhập vector XYZ. Nếu để trống chiều dài đoạn, chương trình tìm tuyến tới B theo các hướng đã chọn và ưu tiên tổng chiều dài ngắn hơn ở các đoạn tự tính. Nhập chiều dài đỉnh–đỉnh để khóa kích thước tại một đoạn.
 
 Kéo hoặc dùng phím mũi tên để xoay mô hình. Nút XY/XZ/YZ chuyển sang hình chiếu. Mô hình có nhãn chiều dài đoạn thẳng sau uốn và chế độ hiển thị kích thước đến giao điểm tim. Bảng phiếu phân biệt vị trí vạch theo đỉnh góc và mốc tiếp tuyến vào, đều đo từ A trên phôi. Kết quả là hình học theo CLR. Khi chế tạo cần kiểm tra dấu căn khuôn, độ hồi, đoạn kẹp và khoảng hở vật cản thực tế.
