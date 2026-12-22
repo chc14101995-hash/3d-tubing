@@ -18,6 +18,27 @@ const Geometry = (() => {
   const angle = (a, b) => Math.atan2(norm(cross(a, b)), dot(a, b));
   const signedAngle = (a, b, axis) => Math.atan2(dot(axis, cross(a, b)), dot(a, b));
 
+  function measureOffset([x, y, z], selectedAngle) {
+    if (![x,y,z].every(Number.isFinite) || x < 0 || Math.hypot(x,y,z) < epsilon) {
+      throw Error('Nhập ΔX không âm và ít nhất một khoảng cách khác 0.');
+    }
+    if (selectedAngle !== null && !(selectedAngle > 0 && selectedAngle <= 90)) {
+      throw Error('Góc bend phải lớn hơn 0° và tối đa 90°.');
+    }
+    const offset = Math.hypot(y,z);
+    const measuredAngle = Math.atan2(offset,x) / radians;
+    const bend = offset < epsilon ? 0 : selectedAngle ?? measuredAngle;
+    const run = bend === 0 ? x : bend === 90 ? 0 : selectedAngle === null ? x : offset/Math.tan(bend*radians);
+    const travel = Math.hypot(run,offset);
+    const remaining = x-run;
+    const slope = Math.atan2(z,Math.hypot(run,y))/radians;
+    const plane = bend === 0 ? null : Math.atan2(z,y)/radians;
+    const lead = Math.max(0,remaining/2);
+    const points = bend === 0 ? [[0,0,0],[x,0,0]] :
+      [[0,0,0],[lead,0,0],[lead+run,y,z],[x,y,z]];
+    return {offset,measuredAngle,bend,run,travel,remaining,slope,plane,points};
+  }
+
   function route(a, b, u, v, offsetAngle) {
     const delta = sub(b, a);
     if (norm(delta) < epsilon) throw Error('Hai đầu A và B phải khác nhau.');
@@ -28,7 +49,7 @@ const Geometry = (() => {
     if (norm(cross(u, v)) < epsilon && c > 0) {
       if (axial <= epsilon) throw Error('B nằm phía sau A theo hướng ống. Hãy dùng điểm trung gian.');
       if (offset < epsilon) return {points: [a, b], mode: 'Đoạn thẳng'};
-      const advance = offset / Math.tan(offsetAngle * radians);
+      const advance = offsetAngle === 90 ? 0 : offset / Math.tan(offsetAngle * radians);
       const endLength = (axial - advance) / 2;
       if (endLength <= epsilon) throw Error('Thiếu khoảng chạy cho offset. Thử góc lớn hơn hoặc đổi tuyến.');
       return {
@@ -52,7 +73,7 @@ const Geometry = (() => {
   function calculate({a, b, start, end, waypoints, radius, minimum, offsetAngle}) {
     if (![a,b,start,end,...(waypoints || [])].every(p => p.length === 3 && p.every(Number.isFinite)) ||
         !Number.isFinite(radius) || radius <= 0 || !Number.isFinite(minimum) || minimum < 0 ||
-        !(offsetAngle > 0 && offsetAngle < 90)) throw Error('Kiểm tra tọa độ, CLR, góc offset và đoạn thẳng tối thiểu.');
+        !(offsetAngle > 0 && offsetAngle <= 90)) throw Error('Kiểm tra tọa độ, CLR, góc offset và đoạn thẳng tối thiểu.');
     const first = unit(start);
     const last = unit(end);
     const {points, mode} = waypoints?.length ?
@@ -110,6 +131,6 @@ const Geometry = (() => {
     return {mode,segments,bends:bends.length,length:distance,path,points};
   }
 
-  return {calculate};
+  return {calculate,measureOffset};
 })();
 if (typeof module !== 'undefined') module.exports = Geometry;

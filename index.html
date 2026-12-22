@@ -29,23 +29,33 @@ footer{max-width:1140px;margin:auto;padding:0 20px 24px;font-size:13px;color:#48
 </style>
 </head>
 <body>
-<header><h1>Tubing 3D</h1><p>Tính góc uốn, độ dốc và chiều dài đường tâm ống.</p></header>
+<header><h1>Tubing 3D</h1><p>Tính rolling offset từ ba số đo chênh lệch.</p></header>
 <main>
 <form id="job">
-  <h2>Dữ liệu tuyến</h2>
+  <h2>Khoảng cách giữa hai đầu</h2>
+  <div class="xyz">
+    <label>ΔX · Dọc ống<input id="dx" type="number" min="0" step="any" placeholder="300"></label>
+    <label>ΔY · Lệch ngang<input id="dy" type="number" step="any" placeholder="0"></label>
+    <label>ΔZ · Cao độ<input id="dz" type="number" step="any" placeholder="0"></label>
+  </div>
+  <p class="muted">Hai đầu song song theo X. Đo X theo chiều đi từ đầu gần đến đầu xa. Dùng dấu âm nếu Y lệch ngược chiều ngang hoặc Z đi xuống.</p>
   <div class="row">
     <label>Size OD<select id="od"><option value="6.35">1/4″</option><option value="9.525">3/8″</option><option value="12.7" selected>1/2″</option><option value="25.4">1″</option></select></label>
     <label>Đơn vị<select id="units"><option value="mm">mm</option><option value="in">inch</option></select></label>
   </div>
-  <div id="ends"></div>
+  <label>Góc mỗi bend<select id="offset"><option selected>45</option><option value="auto">Tính từ ΔX, ΔY, ΔZ (đỉnh–đỉnh)</option><option>15</option><option>22.5</option><option>30</option><option>60</option><option>75</option><option>90</option></select></label>
+  <details id="tooling">
+  <summary>Khuôn và chiều dài phôi (tùy chọn)</summary>
   <div class="row">
-    <label>CLR khuôn<input id="clr" type="number" step="any" min="0" required placeholder="Nhập bán kính"></label>
+    <label>CLR khuôn<input id="clr" type="number" step="any" min="0" placeholder="Nhập bán kính"></label>
     <label>Đoạn thẳng tối thiểu<input id="minimum" type="number" step="any" min="0" placeholder="Tùy dụng cụ"></label>
   </div>
-  <label>Góc mỗi bend khi tính offset<select id="offset"><option>15</option><option>22.5</option><option>30</option><option selected>45</option><option>60</option><option>75</option></select></label>
+  </details>
   <details id="waypointBox">
-    <summary>Điểm trung gian</summary>
-    <label>Các đỉnh góc lý thuyết, mỗi dòng X Y Z<textarea id="waypoints" rows="3" placeholder="100 0 0&#10;200 60 80"></textarea></label>
+    <summary>Định tuyến nâng cao theo tọa độ</summary>
+    <label><input id="advanced" type="checkbox" style="width:auto;min-height:0"> Dùng tọa độ và hướng đầu ống</label>
+    <div id="advancedFields" hidden><div id="ends"></div>
+    <label>Các đỉnh góc lý thuyết, mỗi dòng X Y Z<textarea id="waypoints" rows="3" placeholder="100 0 0&#10;200 60 80"></textarea></label></div>
   </details>
   <div class="actions"><button type="submit" class="primary">Tính đường ống</button><button type="button" id="sample">Nạp ví dụ</button></div>
 </form>
@@ -59,6 +69,11 @@ footer{max-width:1140px;margin:auto;padding:0 20px 24px;font-size:13px;color:#48
   </div>
   <canvas id="diagram" width="740" height="400" aria-label="Hình chiếu đường tâm tubing"></canvas>
   <div id="message" role="alert"></div>
+  <div id="quick" aria-live="polite" hidden>
+    <div class="stats" id="offsetStats"></div>
+    <p class="muted" id="offsetNote"></p>
+    <div class="actions"><button id="quickCsv" type="button">Tải CSV offset</button></div>
+  </div>
   <div id="results" aria-live="polite" hidden>
     <p id="mode" class="muted"></p>
     <div class="stats"><div>Chiều dài đường tâm<strong id="length"></strong></div><div>Số bend<strong id="count"></strong></div></div>
@@ -68,8 +83,8 @@ footer{max-width:1140px;margin:auto;padding:0 20px 24px;font-size:13px;color:#48
   </div>
 </section>
 </main>
-<footer>Phương pháp tính mặt phẳng uốn và phiếu tham chiếu từ <a href="https://github.com/YeeP79/tube-bend-sheet">TubeBendSheet</a>.</footer>
-<script src="./geometry.js"></script>
-<script src="./app.js"></script>
+<footer><a href="https://www.youtube.com/watch?v=wvL_d9Ti4yE">Video rolling offset 45°</a> · <a href="https://github.com/YeeP79/tube-bend-sheet">TubeBendSheet</a></footer>
+<script src="./geometry.js?v=2"></script>
+<script src="./app.js?v=2"></script>
 </body>
 </html>

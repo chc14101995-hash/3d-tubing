@@ -4,11 +4,13 @@ Máy tính hình học uốn tubing, chạy trực tiếp trên trình duyệt �
 
 ## Sử dụng
 
-1. Chọn OD và đơn vị. Nhập tâm mặt đầu cắt tại A và B.
-2. Chọn hướng tiếp tuyến của cả hai đầu theo chiều A → B. Ví dụ, nếu trục fitting B được đo hướng ra khỏi B về phía A, đảo vector đó khi nhập.
-3. Nhập CLR từ khuôn và, nếu biết, độ dài thẳng tối thiểu cần kẹp. Chọn góc offset nếu hai hướng song song.
-4. Bấm **Tính đường ống**. Thêm đỉnh góc lý thuyết trong mục **Điểm trung gian** cho tuyến nhiều bend.
-5. Xem hình chiếu và in phiếu hoặc tải CSV. **Nạp ví dụ** dùng CLR giả định 25 mm.
+1. Với hai đầu song song, nhập ΔX dọc ống, ΔY lệch ngang và ΔZ chênh cao. Ô Y hoặc Z để trống được tính bằng 0. Dùng giá trị có dấu cho Y và Z.
+2. Chọn góc mỗi bend, mặc định 45°. Chọn **Tính từ ΔX, ΔY, ΔZ (đỉnh–đỉnh)** khi ΔX đo giữa hai đỉnh góc lý thuyết.
+3. Bấm **Tính đường ống** để xem góc bend, slope, offset thực, run, travel và góc mặt phẳng uốn. Travel đo giữa hai đỉnh góc lý thuyết.
+4. Nhập CLR và, nếu biết, đoạn thẳng kẹp tối thiểu để tính cung uốn, chiều dài đường tâm và mốc tiếp tuyến. Bản tính nhanh chia đều phần chiều dài X dư ở hai đầu khi dựng ống có CLR.
+5. Dùng **Định tuyến nâng cao theo tọa độ** cho các hướng đầu ống bất kỳ. Nhập cả hai tọa độ, hướng theo chiều A → B và các đỉnh góc nếu cần.
+
+**Nạp ví dụ** dùng số đo lệch ngang 800 mm và chênh cao 500 mm từ [video rolling offset 45°](https://www.youtube.com/watch?v=wvL_d9Ti4yE). Offset thực bằng căn tổng bình phương hai độ lệch. Travel tại 45° bằng offset thực nhân căn hai. App giữ nguyên độ chính xác trong các bước tính.
 
 ## Quy ước
 
